@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPU Scheduling Simulator — OS Assignment</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>CPU Scheduling Simulator</h1>
+        <p class="subtitle">Operating Systems Project — FCFS, SJF, SRTF, Priority &amp; Round Robin</p>
+      </div>
+      <div class="topbar-actions no-print">
+        <button type="button" id="btnPrint" class="btn btn-secondary" title="Print or Save as PDF for your report">
+          Print / Save Report
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Left Column: Process Input & Controls -->
+    <section class="card input-panel no-print" aria-label="Process Input">
+      <div class="card-header">
+        <h2>1. Input Processes</h2>
+        <div class="btn-group">
+          <button type="button" id="btnExample" class="btn btn-small btn-secondary">Load Example</button>
+          <button type="button" id="btnClear" class="btn btn-small btn-secondary">Clear</button>
+        </div>
+      </div>
+
+      <p class="help-text">
+        Enter Arrival Time (AT), Burst Time (BT), and Priority for each process. Changes update the simulation automatically.
+      </p>
+
+      <div class="table-wrap">
+        <table class="input-table" id="processInputTable">
+          <thead>
+            <tr>
+              <th>Process</th>
+              <th>AT</th>
+              <th>BT</th>
+              <th>Priority</th>
+              <th aria-label="Remove"></th>
+            </tr>
+          </thead>
+          <tbody id="processInputBody"></tbody>
+        </table>
+      </div>
+
+      <div class="input-footer">
+        <button type="button" id="btnAddProcess" class="btn btn-secondary">+ Add Process</button>
+        <button type="button" id="btnRun" class="btn btn-primary">Solve</button>
+      </div>
+
+      <div id="inputError" class="error-box" hidden></div>
+
+      <!-- Formulas Reference Card for Explaining / Report -->
+      <div class="formula-box">
+        <h3>Key Formulas (For Reference)</h3>
+        <ul>
+          <li><strong>CT (Completion Time):</strong> Time when process finishes.</li>
+          <li><strong>TAT (Turnaround Time):</strong> <code>CT - AT</code></li>
+          <li><strong>WT (Waiting Time):</strong> <code>TAT - BT</code></li>
+          <li><strong>RT (Response Time):</strong> <code>First Start - AT</code></li>
+          <li><strong>CPU Utilization:</strong> <code>(Total BT / Total Time) &times; 100%</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Right Column: Single Changing Panel for All 5 Algorithms -->
+    <section class="card output-panel" aria-label="Simulation Output">
+      <!-- Unified Changing Panel Switcher -->
+      <div class="algo-tabs no-print" role="tablist" aria-label="Scheduling Algorithms">
+        <button type="button" class="algo-tab active" data-algo="FCFS" role="tab" aria-selected="true">FCFS</button>
+        <button type="button" class="algo-tab" data-algo="SJF" role="tab" aria-selected="false">SJF</button>
+        <button type="button" class="algo-tab" data-algo="SRTF" role="tab" aria-selected="false">SRTF</button>
+        <button type="button" class="algo-tab" data-algo="PRIORITY" role="tab" aria-selected="false">Priority</button>
+        <button type="button" class="algo-tab" data-algo="RR" role="tab" aria-selected="false">Round Robin</button>
+        <button type="button" class="algo-tab compare-tab" data-algo="COMPARE" role="tab" aria-selected="false">Compare All 5</button>
+      </div>
+
+      <!-- Print-only header showing active algorithm -->
+      <div class="print-only-header">
+        <h2 id="printAlgoTitle">FCFS Scheduling Report</h2>
+      </div>
+
+      <!-- Algorithm-Specific Options Bar (shown only when needed) -->
+      <div id="algoOptionsBar" class="options-bar no-print" hidden>
+        <div id="rrOptions" class="option-group" hidden>
+          <label for="timeQuantum">Time Quantum (q):</label>
+          <input type="number" id="timeQuantum" min="1" max="100" value="4" />
+        </div>
+        <div id="priorityOptions" class="option-group" hidden>
+          <label for="priorityOrder">Priority Rule:</label>
+          <select id="priorityOrder">
+            <option value="lower" selected>Lower number = Higher priority (1 is highest)</option>
+            <option value="higher">Higher number = Higher priority</option>
+          </select>
+          <label class="checkbox-label">
+            <input type="checkbox" id="priorityPreemptive" />
+            Preemptive
+          </label>
+        </div>
+      </div>
+
+      <!-- Single Algorithm View -->
+      <div id="singleAlgoView">
+        <!-- Explanation Box -->
+        <div class="algo-info" id="algoInfoBox">
+          <div class="algo-info-header">
+            <h2 id="algoTitle">First-Come, First-Served (FCFS)</h2>
+            <span id="algoBadge" class="badge">Non-Preemptive</span>
+          </div>
+          <p id="algoDescription"></p>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Avg Turnaround Time</span>
+            <span class="metric-value" id="metricAvgTat">-</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Avg Waiting Time</span>
+            <span class="metric-value" id="metricAvgWt">-</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Avg Response Time</span>
+            <span class="metric-value" id="metricAvgRt">-</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">CPU Utilization</span>
+            <span class="metric-value" id="metricCpuUtil">-</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Throughput</span>
+            <span class="metric-value" id="metricThroughput">-</span>
+          </div>
+        </div>
+
+        <!-- Gantt Chart -->
+        <div class="section-block">
+          <h3>Gantt Chart</h3>
+          <div id="ganttContainer" class="gantt-container"></div>
+        </div>
+
+        <!-- Output Table -->
+        <div class="section-block">
+          <h3>Process Calculation Table</h3>
+          <div class="table-wrap">
+            <table class="output-table" id="outputTable">
+              <thead>
+                <tr>
+                  <th>Process</th>
+                  <th>AT</th>
+                  <th>BT</th>
+                  <th class="prio-col">Priority</th>
+                  <th>CT</th>
+                  <th>TAT <small>(CT-AT)</small></th>
+                  <th>WT <small>(TAT-BT)</small></th>
+                  <th>RT <small>(Start-AT)</small></th>
+                </tr>
+              </thead>
+              <tbody id="outputTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Execution Trace -->
+        <div class="section-block">
+          <h3>Step-by-Step Execution Trace</h3>
+          <p class="help-text">Use this timeline to explain each scheduling decision step by step.</p>
+          <ol id="traceList" class="trace-list"></ol>
+        </div>
+      </div>
+
+      <!-- Compare All 5 View (inside the same changing panel) -->
+      <div id="compareAllView" hidden>
+        <div class="algo-info">
+          <div class="algo-info-header">
+            <h2>Comparison of All 5 Algorithms</h2>
+            <span class="badge">Report Summary</span>
+          </div>
+          <p>
+            Side-by-side performance comparison on your current input processes (Round Robin uses <strong>q = <span id="compareQuantumLabel">4</span></strong>; Priority uses your selected rule). Lowest Avg WT and Avg TAT are highlighted.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="output-table" id="compareTable">
+            <thead>
+              <tr>
+                <th>Algorithm</th>
+                <th>Type</th>
+                <th>Avg TAT</th>
+                <th>Avg WT</th>
+                <th>Avg RT</th>
+                <th>CPU Util.</th>
+                <th>Total Time</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="section-block">
+          <h3>All 5 Gantt Charts</h3>
+          <div id="compareGanttList" class="compare-gantt-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="algorithms.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
